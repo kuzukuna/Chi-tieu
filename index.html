@@ -148,7 +148,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--wp,li
 <b>Chi tiêu theo danh mục</b><small class="mut" id="pieSub"></small>
 <div class="row" style="margin:6px 0"><div class="seg" style="flex:1;margin:0"><button id="uPct" class="sel">%</button><button id="uAmt">Số tiền</button></div><button id="expand" aria-label="Mở rộng">⤢</button></div>
 <div id="pie"></div><div id="cats"></div></div><div id="days"></div></main>
-<main id="me" hidden><h1>Cài đặt</h1><p class="mut">Phiên bản 32</p><div class="row" style="justify-content:space-between"><h3>Danh mục</h3><button id="sort">Sắp xếp</button></div>
+<main id="me" hidden><h1>Cài đặt</h1><p class="mut">Phiên bản 33</p><div class="row" style="justify-content:space-between"><h3>Danh mục</h3><button id="sort">Sắp xếp</button></div>
 <div class="seg"><button id="kOut">Chi tiêu</button><button id="kIn">Thu nhập</button></div>
 <div id="tags"></div>
 <button id="addTag" style="background:none;color:#78a2d8;width:100%;margin-top:8px;font-weight:700">⊕ Thêm danh mục mới</button>
@@ -212,7 +212,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--wp,li
 <div id="view"><video id="video" autoplay playsinline muted></video>
 <button class="round" id="torch" style="left:14px" aria-label="Đèn flash"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle"><path fill="currentColor" d="M13.5 2 5 13.5h5.5L9.5 22 19 10h-5.8z"/><path class="slash" d="M4 3l16 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <button class="round" id="flip" style="right:14px" aria-label="Đổi camera"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle"><path fill="currentColor" d="M8.5 4h7l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.500a2 2 0 0 1 2-2h2.900z"/><path fill="none" stroke="#333" stroke-width="1.6" stroke-linecap="round" d="M8.400 12.500a3.700 3.700 0 0 1 6.5-1.700m0-1.800v2h-2M15.600 13.500a3.700 3.700 0 0 1-6.500 1.700m0 1.800v-2h2"/></svg></button>
-<div id="zoom"><button data-z="0.5" hidden>.5x</button><button data-z="1">1x</button><button data-z="2">2x</button></div></div>
+<div id="zoom"><button data-z="0.5">.5x</button><button data-z="1">1x</button><button data-z="2">2x</button></div></div>
 <p class="mut" id="camMsg"></p>
 <div id="shotRow"><button id="shot" aria-label="Chụp"></button><button id="camList" aria-label="Danh sách"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle"><path stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M9 6h11M9 12h11M9 18h11M4 6h.010M4 12h.010M4 18h.010"/></svg></button></div>
 <button id="camLib"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 17H4a1.500 1.500 0 0 1-1.500-1.500v-11A1.500 1.500 0 0 1 4 3h12a1.500 1.500 0 0 1 1.500 1.500V7"/><rect x="6.500" y="7" width="15" height="14" rx="2" fill="currentColor"/><circle cx="11" cy="11.500" r="1.600" fill="#2b1630"/><path fill="#2b1630" d="m8.500 19 4-4.500 2.500 2.500 1.800-1.800 3 3.800z"/></svg>&nbsp; Chọn từ thư viện</button>
@@ -644,8 +644,13 @@ async function openCam(){
     const s=await navigator.mediaDevices.getUserMedia({video,audio:false});
     if(turn!==asking){s.getTracks().forEach(t=>t.stop());return}
     stream=s;$('video').srcObject=s;await $('video').play();
-    const u=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='videoinput'&&/ultra|siêu rộng/i.test(d.label));
-    wide=u?u.deviceId:null;document.querySelector('[data-z="0.5"]').hidden=!wide||facing==='user';
+    const u=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='videoinput'&&/ultra|siêu rộng|cực rộng/i.test(d.label));
+    wide=u?u.deviceId:null;document.querySelector('[data-z="0.5"]').hidden=facing==='user';
+    if(zoom===0.5&&!wide){
+      const t=s.getVideoTracks()[0],c=t.getCapabilities&&t.getCapabilities().zoom;
+      if(c&&c.min<1)await t.applyConstraints({advanced:[{zoom:Math.max(c.min,.5)}]});
+      else{const names=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput').map(d=>d.label).join(', ');zoom=1;drawZoom();$('camMsg').textContent='Chưa bật được .5x. Camera web thấy: '+names}
+    }
   }catch(e){if(turn===asking)$('camMsg').textContent='Chưa mở được camera. Bấm nút tròn để thử lại, hoặc chọn ảnh từ thư viện.'}
 }
 document.querySelectorAll('#zoom button').forEach(b=>b.onclick=()=>{
